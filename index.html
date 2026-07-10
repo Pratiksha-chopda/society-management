@@ -589,7 +589,12 @@
     <div class="nav-item" data-screen="splash">‣ Splash</div>
     <div class="nav-item" data-screen="welcome">‣ Welcome</div>
     <div class="nav-item" data-screen="languageSelect">‣ Language Selection</div>
-    <div class="nav-item" data-screen="unifiedLogin">‣ Login</div>
+    <div class="nav-item" data-screen="unifiedLogin">‣ Login (Empty)</div>
+    <div class="nav-item" data-screen="login-superadmin">‣ Login as Super Admin</div>
+    <div class="nav-item" data-screen="login-mainsec">‣ Login as Main Sec</div>
+    <div class="nav-item" data-screen="login-wingsec">‣ Login as Wing Sec</div>
+    <div class="nav-item" data-screen="login-watchman">‣ Login as Watchman</div>
+    <div class="nav-item" data-screen="login-resident">‣ Login as Resident</div>
     <div class="nav-item" data-screen="firstLoginPasswordChange">‣ Change Password</div>
     <div class="nav-item" data-screen="residentRegister">‣ Resident Registration</div>
   </div>
@@ -1858,7 +1863,19 @@
   }
 
   navItems.forEach(n => {
-    n.addEventListener('click', () => { go(n.getAttribute('data-screen')); });
+    n.addEventListener('click', () => {
+      const scr = n.getAttribute('data-screen');
+      if (scr.startsWith('login-')) {
+        const role = scr.split('-')[1];
+        document.getElementById('loginUsername').value = role;
+        go('unifiedLogin');
+      } else {
+        if (scr === 'unifiedLogin') {
+          document.getElementById('loginUsername').value = '';
+        }
+        go(scr);
+      }
+    });
   });
 
   go('splash');
