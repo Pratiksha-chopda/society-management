@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Society OS — Security Guard Prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root{
+    --primary:#2563EB;
+    --primary-light:#DBEAFE;
+    --secondary:#FFFFFF;
+    --accent:#059669;
+    --bg:#F8FAFC;
+    --card:#FFFFFF;
+    --border:#E5E7EB;
+    --text-primary:#111827;
+    --text-secondary:#6B7280;
+    --success:#22C55E;
+    --warning:#F59E0B;
+    --error:#EF4444;
+    --radius-card:20px;
+    --radius-btn:16px;
+    --shadow-soft:0 1px 2px rgba(17,24,39,0.04), 0 4px 12px rgba(17,24,39,0.06);
+    --shadow-float:0 8px 24px rgba(17,24,39,0.12);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+    background:#EEF1F6;
+    color:var(--text-primary);
+    display:flex;
+  }
+
+  /* ============ SIDEBAR NAV (outside the phone, for presentation) ============ */
+  .nav-rail{
+    width:280px;
+    min-height:100vh;
+    background:#0F172A;
+    color:#fff;
+    padding:28px 18px;
+    position:sticky;
+    top:0;
+    align-self:flex-start;
+    height:100vh;
+    overflow-y:auto;
+  }
+  .nav-rail h1{
+    font-size:15px;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    color:#93C5FD;
+    margin:0 0 2px;
+  }
+  .nav-rail .sub{
+    font-size:12px;
+    color:#64748B;
+    margin:0 0 22px;
+  }
+  .nav-group{margin-bottom:18px;}
+  .nav-group-title{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:#64748B;
+    margin:0 0 6px 4px;
+    font-weight:600;
+  }
+  .nav-item{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:9px 10px;
+    border-radius:10px;
+    font-size:13.5px;
+    color:#CBD5E1;
+    cursor:pointer;
+    margin-bottom:2px;
+    transition:background .15s;
+  }
+  .nav-item:hover{background:#1E293B;}
+  .nav-item.active{background:var(--primary);color:#fff;font-weight:600;}
+  .nav-item .dot{width:5px;height:5px;border-radius:50%;background:#475569;flex:none;}
+  .nav-item.active .dot{background:#fff;}
+
+  /* ============ MAIN STAGE ============ */
+  .stage{
+    flex:1;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:48px 24px;
+  }
+  .stage-inner{display:flex;gap:40px;align-items:flex-start;}
+
+  .phone-shell{
+    width:390px;
+    height:844px;
+    background:#000;
+    border-radius:48px;
+    padding:12px;
+    box-shadow:var(--shadow-float), 0 0 0 1px rgba(0,0,0,0.05);
+    position:relative;
+    flex:none;
+  }
+  .phone-screen{
+    width:100%;
+    height:100%;
+    background:var(--bg);
+    border-radius:38px;
+    overflow:hidden;
+    position:relative;
+  }
+  .notch{
+    position:absolute;
+    top:0; left:50%;
+    transform:translateX(-50%);
+    width:120px;height:28px;
+    background:#000;
+    border-radius:0 0 18px 18px;
+    z-index:50;
+  }
+  .status-bar{
+    height:46px;
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    padding:0 24px 6px;
+    font-size:13px;
+    font-weight:600;
+    color:var(--text-primary);
+    flex:none;
+  }
+
+  .screen{
+    position:absolute;
+    inset:0;
+    display:none;
+    flex-direction:column;
+    background:var(--bg);
+  }
+  .screen.active{display:flex;}
+  .screen-body{
+    flex:1;
+    overflow-y:auto;
+    padding:0 20px 20px;
+  }
+  .screen-body::-webkit-scrollbar{width:0;}
+
+  /* ============ APP BAR ============ */
+  .app-bar{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:6px 20px 16px;
+    flex:none;
+  }
+  .app-bar .title{font-size:19px;font-weight:700;color:var(--text-primary);}
+  .app-bar .sub{font-size:12.5px;color:var(--text-secondary);margin-top:1px;}
+  .icon-btn{
+    width:40px;height:40px;
+    border-radius:12px;
+    background:var(--card);
+    border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    flex:none;
+    font-size:17px;
+    color:var(--text-primary);
+  }
+  .icon-btn:active{background:var(--primary-light);}
+
+  /* ============ STEP INDICATOR ============ */
+  .step-indicator{
+    display:flex;
+    gap:6px;
+    padding:0 20px 14px;
+    flex:none;
+  }
+  .step-indicator .seg{
+    flex:1;
+    height:4px;
+    border-radius:2px;
+    background:var(--border);
+  }
+  .step-indicator .seg.done{background:var(--primary);}
+  .step-label{
+    padding:0 20px 10px;
+    font-size:12px;
+    font-weight:600;
+    color:var(--primary);
+    letter-spacing:.02em;
+    flex:none;
+  }
+
+  /* ============ BUTTONS ============ */
+  .btn{
+    height:56px;
+    border-radius:var(--radius-btn);
+    border:none;
+    font-size:16px;
+    font-weight:700;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    cursor:pointer;
+    width:100%;
+  }
+  .btn-primary{background:var(--primary);color:#fff;box-shadow:0 4px 10px rgba(37,99,235,.25);}
+  .btn-primary:active{background:#1D4ED8;}
+  .btn-primary:disabled{background:#93C5FD;box-shadow:none;cursor:not-allowed;}
+  .btn-outline{background:var(--card);color:var(--primary);border:1.5px solid var(--primary);}
+  .btn-success{background:var(--success);color:#fff;}
+  .btn-error{background:#FEE2E2;color:var(--error);border:1.5px solid #FCA5A5;}
+  .btn-ghost{background:transparent;color:var(--text-secondary);font-weight:600;}
+  .btn-sm{height:44px;font-size:14px;}
+  .btn-row{display:flex;gap:10px;}
+
+  /* ============ CARDS ============ */
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius-card);
+    box-shadow:var(--shadow-soft);
+    padding:16px;
+  }
+  .section-title{
+    font-size:13px;
+    font-weight:700;
+    color:var(--text-secondary);
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    margin:18px 0 10px;
+  }
+
+  /* ============ DASHBOARD GRID ============ */
+  .greet-card{
+    background:linear-gradient(135deg,var(--primary) 0%, #1D4ED8 100%);
+    border-radius:24px;
+    padding:20px;
+    color:#fff;
+    margin-bottom:18px;
+    position:relative;
+    overflow:hidden;
+  }
+  .greet-card::after{
+    content:"";
+    position:absolute;
+    width:160px;height:160px;
+    background:rgba(255,255,255,.08);
+    border-radius:50%;
+    top:-60px;right:-40px;
+  }
+  .greet-card .name{font-size:20px;font-weight:800;margin:2px 0 2px;}
+  .greet-card .role{font-size:12.5px;opacity:.85;}
+  .greet-card .shift{
+    margin-top:14px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    background:rgba(255,255,255,.14);
+    padding:8px 12px;
+    border-radius:12px;
+    font-size:12.5px;
+    width:fit-content;
+  }
+
+  .action-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin-bottom:6px;
+  }
+  .action-tile{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:18px 14px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    cursor:pointer;
+    box-shadow:var(--shadow-soft);
+    min-height:104px;
+  }
+  .action-tile.wide{grid-column:1 / -1;flex-direction:row;align-items:center;min-height:auto;padding:16px;}
+  .action-tile .ic{
+    width:44px;height:44px;
+    border-radius:13px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:21px;
+    flex:none;
+  }
+  .action-tile .lbl{font-size:14.5px;font-weight:700;color:var(--text-primary);}
+  .action-tile .desc{font-size:11.5px;color:var(--text-secondary);}
+  .bg-blue{background:var(--primary-light);color:var(--primary);}
+  .bg-green{background:#D1FAE5;color:var(--accent);}
+  .bg-amber{background:#FEF3C7;color:var(--warning);}
+  .bg-red{background:#FEE2E2;color:var(--error);}
+  .bg-purple{background:#EDE9FE;color:#7C3AED;}
+
+  /* ============ BOTTOM NAV ============ */
+  .bottom-nav{
+    flex:none;
+    display:flex;
+    background:var(--card);
+    border-top:1px solid var(--border);
+    padding:8px 6px calc(10px + env(safe-area-inset-bottom,0px));
+  }
+  .nav-tab{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:3px;
+    padding:6px 0;
+    cursor:pointer;
+    color:var(--text-secondary);
+    font-size:11px;
+    font-weight:600;
+  }
+  .nav-tab .ic{font-size:20px;}
+  .nav-tab.active{color:var(--primary);}
+
+  /* ============ VISITOR TYPE CARDS ============ */
+  .type-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .type-card{
+    background:var(--card);
+    border:2px solid var(--border);
+    border-radius:20px;
+    padding:20px 12px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+    cursor:pointer;
+    text-align:center;
+  }
+  .type-card .ic{font-size:30px;}
+  .type-card .lbl{font-size:13.5px;font-weight:700;}
+  .type-card.selected{border-color:var(--primary);background:var(--primary-light);}
+
+  /* ============ FORM ============ */
+  .field{margin-bottom:16px;}
+  .field label{
+    display:block;
+    font-size:12.5px;
+    font-weight:700;
+    color:var(--text-secondary);
+    margin-bottom:7px;
+  }
+  .field input, .field select, .field textarea{
+    width:100%;
+    height:52px;
+    border-radius:14px;
+    border:1.5px solid var(--border);
+    background:var(--card);
+    padding:0 16px;
+    font-size:15px;
+    color:var(--text-primary);
+    font-family:inherit;
+  }
+  .field input:focus, .field select:focus{outline:none;border-color:var(--primary);}
+  .field .hint{font-size:11.5px;color:var(--text-secondary);margin-top:5px;}
+  .search-bar{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    height:50px;
+    border-radius:14px;
+    background:var(--card);
+    border:1.5px solid var(--border);
+    padding:0 16px;
+    margin-bottom:14px;
+    color:var(--text-secondary);
+    font-size:14px;
+  }
+
+  /* ============ WING / FLAT GRID ============ */
+  .wing-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .wing-card{
+    background:var(--card);
+    border:2px solid var(--border);
+    border-radius:20px;
+    padding:22px 10px;
+    text-align:center;
+    font-size:20px;
+    font-weight:800;
+    color:var(--text-primary);
+    cursor:pointer;
+  }
+  .wing-card .sub{font-size:11px;font-weight:600;color:var(--text-secondary);margin-top:4px;}
+  .flat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+  .flat-card{
+    background:var(--card);
+    border:1.5px solid var(--border);
+    border-radius:16px;
+    padding:14px 6px;
+    text-align:center;
+    font-size:15px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .flat-card .status{display:block;font-size:9.5px;font-weight:700;margin-top:3px;color:var(--success);}
+  .flat-card.vacant .status{color:var(--text-secondary);}
+
+  /* ============ BOTTOM SHEET ============ */
+  .overlay{
+    position:absolute;inset:0;
+    background:rgba(15,23,42,.45);
+    display:none;
+    z-index:80;
+    align-items:flex-end;
+  }
+  .overlay.active{display:flex;}
+  .sheet{
+    background:var(--card);
+    width:100%;
+    border-radius:28px 28px 0 0;
+    padding:10px 20px 24px;
+    max-height:78%;
+    display:flex;
+    flex-direction:column;
+    box-shadow:0 -10px 30px rgba(0,0,0,.15);
+  }
+  .sheet-handle{
+    width:40px;height:4px;background:var(--border);border-radius:2px;
+    margin:6px auto 14px;
+  }
+  .sheet-title{font-size:17px;font-weight:800;margin-bottom:14px;}
+  .sheet-body{overflow-y:auto;}
+
+  /* ============ CHIP / STATUS ============ */
+  .chip{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:5px 11px;
+    border-radius:100px;
+    font-size:11.5px;
+    font-weight:700;
+  }
+  .chip-green{background:#DCFCE7;color:#15803D;}
+  .chip-amber{background:#FEF3C7;color:#B45309;}
+  .chip-red{background:#FEE2E2;color:#B91C1C;}
+  .chip-blue{background:var(--primary-light);color:var(--primary);}
+  .chip-gray{background:#F1F5F9;color:var(--text-secondary);}
+
+  /* ============ RESIDENT / LIST CARDS ============ */
+  .resident-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:18px;
+    box-shadow:var(--shadow-soft);
+  }
+  .resident-top{display:flex;gap:14px;align-items:center;}
+  .avatar{
+    width:58px;height:58px;border-radius:16px;
+    background:var(--primary-light);
+    display:flex;align-items:center;justify-content:center;
+    font-size:22px;font-weight:800;color:var(--primary);
+    flex:none;
+  }
+  .resident-name{font-size:16.5px;font-weight:800;}
+  .resident-meta{font-size:12.5px;color:var(--text-secondary);margin-top:2px;}
+  .info-row{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:11px 0;
+    border-top:1px solid var(--border);
+    font-size:13.5px;
+  }
+  .info-row .k{color:var(--text-secondary);}
+  .info-row .v{font-weight:700;}
+
+  .history-card{
+    display:flex;align-items:center;gap:12px;
+    background:var(--card);border:1px solid var(--border);
+    border-radius:16px;padding:12px 14px;margin-bottom:10px;
+  }
+  .history-card .ic{
+    width:42px;height:42px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;font-size:18px;flex:none;
+  }
+  .history-card .t1{font-size:14px;font-weight:700;}
+  .history-card .t2{font-size:11.5px;color:var(--text-secondary);}
+  .history-card .time{font-size:11px;color:var(--text-secondary);margin-left:auto;text-align:right;flex:none;}
+
+  /* ============ CENTER STATE (waiting/success/error) ============ */
+  .center-state{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:20px 30px;
+  }
+  .state-icon{
+    width:104px;height:104px;
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:46px;
+    margin-bottom:22px;
+  }
+  .spin{
+    animation:spin 1.4s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .state-title{font-size:20px;font-weight:800;margin-bottom:8px;}
+  .state-sub{font-size:14px;color:var(--text-secondary);line-height:1.5;max-width:270px;}
+
+  .divider{height:1px;background:var(--border);margin:16px 0;}
+
+  .toast{
+    position:absolute;
+    bottom:100px;left:20px;right:20px;
+    background:#111827;
+    color:#fff;
+    padding:14px 16px;
+    border-radius:14px;
+    font-size:13.5px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    z-index:90;
+    box-shadow:0 8px 20px rgba(0,0,0,.25);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .25s, transform .25s;
+    transform:translateY(8px);
+  }
+  .toast.show{opacity:1;transform:translateY(0);}
+
+  .badge-dot{
+    position:absolute;top:6px;right:6px;
+    width:9px;height:9px;border-radius:50%;
+    background:var(--error);border:2px solid var(--card);
+  }
+
+  .empty-state{
+    text-align:center;padding:60px 30px;color:var(--text-secondary);
+  }
+  .empty-state .ic{font-size:44px;margin-bottom:14px;}
+  .empty-state .t{font-size:15px;font-weight:700;color:var(--text-primary);margin-bottom:6px;}
+  .empty-state .d{font-size:13px;line-height:1.5;}
+
+  /* ============ RIGHT PANEL — screen notes ============ */
+  .notes-panel{
+    width:320px;
+    padding-top:4px;
+  }
+  .notes-panel h2{font-size:18px;margin:0 0 4px;}
+  .notes-panel .tag{
+    display:inline-block;
+    font-size:11px;
+    font-weight:700;
+    color:var(--primary);
+    background:var(--primary-light);
+    padding:4px 10px;
+    border-radius:100px;
+    margin-bottom:14px;
+  }
+  .notes-panel p{font-size:13.5px;line-height:1.6;color:#334155;}
+  .notes-panel ul{padding-left:18px;margin:10px 0;}
+  .notes-panel li{font-size:13px;line-height:1.7;color:#475569;}
+  .notes-panel .flutter{
+    background:#0F172A;
+    color:#93C5FD;
+    padding:14px 16px;
+    border-radius:14px;
+    font-size:12px;
+    font-family:'SF Mono',Consolas,monospace;
+    line-height:1.7;
+    margin-top:16px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= NAV RAIL ================= -->
+<div class="nav-rail" id="navRail">
+  <h1>Society OS</h1>
+  <p class="sub">RBAC · Final MVP Prototype</p>
+
+  <div class="nav-group">
+    <div class="nav-group-title">Unified Flow</div>
+    <div class="nav-item" data-screen="splash">‣ Splash</div>
+    <div class="nav-item" data-screen="welcome">‣ Welcome</div>
+    <div class="nav-item" data-screen="languageSelect">‣ Language Selection</div>
+    <div class="nav-item" data-screen="unifiedLogin">‣ Login</div>
+    <div class="nav-item" data-screen="firstLoginPasswordChange">‣ Change Password</div>
+    <div class="nav-item" data-screen="residentRegister">‣ Resident Registration</div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-group-title">Super Admin</div>
+    <div class="nav-item" data-screen="superAdminDashboard">‣ Dashboard</div>
+    <div class="nav-item" data-screen="saCreateSociety">‣ Create Society</div>
+    <div class="nav-item" data-screen="saGenerateId">‣ Society ID &amp; Admin</div>
+    <div class="nav-item" data-screen="saSuccess">‣ Society Created</div>
+    <div class="nav-item" data-screen="saSocietyAdmins">‣ Society Admins</div>
+    <div class="nav-item" data-screen="saResidents">‣ All Residents</div>
+    <div class="nav-item" data-screen="saWatchmen">‣ All Watchmen</div>
+    <div class="nav-item" data-screen="saMaintenance">‣ Maintenance Monitor</div>
+    <div class="nav-item" data-screen="saProfile">‣ Profile</div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-group-title">Main Secretary</div>
+    <div class="nav-item" data-screen="mainSecDashboard">‣ Dashboard</div>
+    <div class="nav-item" data-screen="manageWings">‣ Wings</div>
+    <div class="nav-item" data-screen="manageWingSecs">‣ Wing Secretaries</div>
+    <div class="nav-item" data-screen="manageWatchmen">‣ Watchmen</div>
+    <div class="nav-item" data-screen="msResidents">‣ Residents</div>
+    <div class="nav-item" data-screen="msAddResidentManual">‣ Add Resident (Manual)</div>
+    <div class="nav-item" data-screen="msNotices">‣ Notices</div>
+    <div class="nav-item" data-screen="msMaintenance">‣ Maintenance</div>
+    <div class="nav-item" data-screen="msProfile">‣ Profile</div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-group-title">Wing Secretary</div>
+    <div class="nav-item" data-screen="wingSecDashboard">‣ Dashboard</div>
+    <div class="nav-item" data-screen="wsResidents">‣ Wing Residents</div>
+    <div class="nav-item" data-screen="wsAddResidentManual">‣ Add Resident (Manual)</div>
+    <div class="nav-item" data-screen="wsNotices">‣ Wing Notices</div>
+    <div class="nav-item" data-screen="wsMaintenance">‣ Wing Maintenance</div>
+    <div class="nav-item" data-screen="wsProfile">‣ Profile</div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-group-title">Watchman</div>
+    <div class="nav-item" data-screen="watchmanDashboard">‣ Dashboard</div>
+    <div class="nav-item" data-screen="visitorEntry">‣ 1 · Visitor Type</div>
+    <div class="nav-item" data-screen="visitorDetails">‣ 2 · Visitor Details</div>
+    <div class="nav-item" data-screen="visitorSelectFlat">‣ 3 · Select Flat</div>
+    <div class="nav-item" data-screen="visitorApprovalCall">‣ 4 · Approval Call</div>
+    <div class="nav-item" data-screen="visitorSuccess">‣ Entry Saved</div>
+    <div class="nav-item" data-screen="visitorHistory">‣ Visitor History</div>
+    <div class="nav-item" data-screen="wmProfile">‣ Profile</div>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-group-title">Resident</div>
+    <div class="nav-item" data-screen="searchSociety">‣ Search Society</div>
+    <div class="nav-item" data-screen="selectFlatResident">‣ Select Flat</div>
+    <div class="nav-item" data-screen="residentPending">‣ Pending Verification</div>
+    <div class="nav-item" data-screen="residentDashboard">‣ Dashboard</div>
+    <div class="nav-item" data-screen="resNotices">‣ Notices (Read)</div>
+    <div class="nav-item" data-screen="resMaintenance">‣ Maintenance (Read)</div>
+    <div class="nav-item" data-screen="resProfile">‣ Profile</div>
+  </div>
+</div>
+
+<!-- ================= STAGE ================= -->
+<div class="stage">
+<div class="stage-inner">
+<div class="phone-shell">
+  <div class="phone-screen">
+    <div class="notch"></div>
+
+    <!-- ================= UNIFIED ONBOARDING ================= -->
+    <div class="screen active" id="scr-splash" style="align-items:center;justify-content:center;">
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;">
+        <div style="width:88px;height:88px;border-radius:26px;background:var(--primary);display:flex;align-items:center;justify-content:center;font-size:38px;color:#fff;box-shadow:0 10px 24px rgba(37,99,235,.3);">🏢</div>
+        <div style="font-size:22px;font-weight:800;">Society OS</div>
+        <div style="font-size:13px;color:var(--text-secondary);">Simplifying society management</div>
+      </div>
+      <div style="padding:16px 20px 40px;">
+        <button class="btn btn-primary" onclick="go('welcome')">Get Started →</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-welcome" style="align-items:center;justify-content:center;">
+      <div class="status-bar" style="width:100%;position:absolute;top:0;"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px;">
+        <div style="font-size:50px;">👋</div>
+        <div style="font-size:22px;font-weight:800;">Welcome</div>
+        <div style="font-size:14px;color:var(--text-secondary);line-height:1.5;">Manage your society efficiently with Society OS. Connect with residents, watchmen, and secretaries in one place.</div>
+      </div>
+      <div style="padding:16px 20px 40px;width:100%;">
+        <button class="btn btn-primary" onclick="go('languageSelect')">Continue →</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-languageSelect">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div><div class="title">Choose Language</div><div class="sub">You can change this anytime in Settings</div></div></div>
+      <div class="screen-body">
+        <div class="type-card selected" style="flex-direction:row;justify-content:flex-start;gap:14px;padding:18px;margin-bottom:12px;text-align:left;" onclick="selectLang(this)"><div class="ic" style="font-size:22px;">🇬🇧</div><div><div class="lbl">English</div><div style="font-size:11.5px;color:var(--text-secondary);font-weight:500;">English</div></div></div>
+        <div class="type-card" style="flex-direction:row;justify-content:flex-start;gap:14px;padding:18px;margin-bottom:12px;text-align:left;" onclick="selectLang(this)"><div class="ic" style="font-size:22px;">🇮🇳</div><div><div class="lbl">ગુજરાતી</div><div style="font-size:11.5px;color:var(--text-secondary);font-weight:500;">Gujarati</div></div></div>
+        <div class="type-card" style="flex-direction:row;justify-content:flex-start;gap:14px;padding:18px;text-align:left;" onclick="selectLang(this)"><div class="ic" style="font-size:22px;">🇮🇳</div><div><div class="lbl">हिन्दी</div><div style="font-size:11.5px;color:var(--text-secondary);font-weight:500;">Hindi</div></div></div>
+      </div>
+      <div style="padding:16px 20px 26px;">
+        <button class="btn btn-primary" onclick="go('unifiedLogin')">Continue →</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-unifiedLogin">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="screen-body" style="padding-top:36px;">
+        <div style="font-size:22px;font-weight:800;margin-bottom:6px;">Welcome to Society OS</div>
+        <div style="font-size:13.5px;color:var(--text-secondary);margin-bottom:26px;">Login to your account</div>
+        <div class="card" style="background:var(--primary-light);border:none;margin-bottom:20px;padding:14px;">
+          <div style="font-size:12px;color:var(--primary);font-weight:700;">Prototype RBAC Simulation</div>
+          <div style="font-size:11px;color:var(--text-primary);margin-top:4px;">Type one of these in Email/Mobile to test each role:<br><b>superadmin</b> · <b>mainsec</b> · <b>wingsec</b> · <b>watchman</b> · <b>resident</b></div>
+        </div>
+        <div class="field"><label>Email or Mobile Number</label><input type="text" id="loginUsername" placeholder="Enter email or mobile number"></div>
+        <div class="field"><label>Password</label><input type="password" placeholder="Enter password"></div>
+        <div style="text-align:right;font-size:12.5px;color:var(--primary);font-weight:700;margin-top:-8px;margin-bottom:16px;cursor:pointer;">Forgot Password?</div>
+      </div>
+      <div style="padding:16px 20px 26px;">
+        <button class="btn btn-primary" onclick="simulateLogin()">Login →</button>
+        <div style="text-align:center; margin-top:14px; font-size:13px; color:var(--text-secondary);">Don't have an account? <span style="color:var(--primary);font-weight:700;cursor:pointer;" onclick="go('residentRegister')">Register</span></div>
+        <div style="text-align:center; margin-top:4px; font-size:11px; color:var(--text-secondary);">(Residents Only)</div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-firstLoginPasswordChange">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div><div class="title">Change Password</div><div class="sub">Required on first login</div></div></div>
+      <div class="screen-body">
+        <div class="card" style="background:#FEF3C7;border:none;margin-bottom:20px;padding:14px;">
+          <div style="font-size:12px;color:#B45309;font-weight:700;">⚠️ Security Requirement</div>
+          <div style="font-size:11px;color:#92400E;margin-top:4px;">You must change your temporary password before continuing.</div>
+        </div>
+        <div class="field"><label>Temporary Password</label><input type="password" placeholder="Enter temporary password"></div>
+        <div class="field"><label>New Password</label><input type="password" placeholder="Create new password"></div>
+        <div class="field"><label>Confirm New Password</label><input type="password" placeholder="Confirm new password"></div>
+      </div>
+      <div style="padding:16px 20px 26px;">
+        <button class="btn btn-primary" onclick="routeAfterPasswordChange()">Save &amp; Continue →</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-residentRegister">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('unifiedLogin')">←</div><div><div class="title">Resident Registration</div><div class="sub">Create your account</div></div></div>
+      <div class="screen-body">
+        <div class="field"><label>Full Name</label><input type="text" placeholder="Enter full name"></div>
+        <div class="field"><label>Email</label><input type="email" placeholder="you@example.com"></div>
+        <div class="field"><label>Mobile Number</label>
+          <div style="display:flex;gap:8px;">
+            <div style="width:64px;height:52px;border-radius:14px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:var(--card);">+91</div>
+            <input type="tel" placeholder="10-digit mobile number" style="flex:1;">
+          </div>
+        </div>
+        <div class="field"><label>Password</label><input type="password" placeholder="Create password"></div>
+      </div>
+      <div style="padding:16px 20px 26px;">
+        <button class="btn btn-primary" onclick="go('unifiedLogin')">Register →</button>
+        <div style="text-align:center; margin-top:14px; font-size:13px; color:var(--text-secondary);">Already have an account? <span style="color:var(--primary);font-weight:700;cursor:pointer;" onclick="go('unifiedLogin')">Login</span></div>
+      </div>
+    </div>
+
+    <!-- ================= SUPER ADMIN FLOW ================= -->
+    <div class="screen" id="scr-superAdminDashboard">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="screen-body">
+        <div class="greet-card" style="background:linear-gradient(135deg,#111827 0%, #374151 100%);">
+          <div class="role">Super Admin</div>
+          <div class="name">Platform Administrator</div>
+          <div class="shift">🔑&nbsp; Full Platform Access</div>
+        </div>
+        <div class="section-title">Platform Management</div>
+        <div class="action-grid">
+          <div class="action-tile" onclick="go('saCreateSociety')">
+            <div class="ic bg-blue">🏢</div><div class="lbl">Societies</div><div class="desc">Create &amp; manage</div>
+          </div>
+          <div class="action-tile" onclick="go('saSocietyAdmins')">
+            <div class="ic bg-green">🗂️</div><div class="lbl">Society Admins</div><div class="desc">Manage admins</div>
+          </div>
+          <div class="action-tile" onclick="go('saResidents')">
+            <div class="ic bg-purple">🧑‍🤝‍🧑</div><div class="lbl">Residents</div><div class="desc">All societies</div>
+          </div>
+          <div class="action-tile" onclick="go('saWatchmen')">
+            <div class="ic bg-amber">🛡️</div><div class="lbl">Watchmen</div><div class="desc">All societies</div>
+          </div>
+          <div class="action-tile">
+            <div class="ic bg-red">🚶</div><div class="lbl">Visitors</div><div class="desc">All societies</div>
+          </div>
+          <div class="action-tile" onclick="go('saMaintenance')">
+            <div class="ic" style="background:#F1F5F9;color:var(--text-primary);">🛠️</div><div class="lbl">Maintenance</div><div class="desc">Monitor all</div>
+          </div>
+          <div class="action-tile wide">
+            <div class="ic" style="background:#EDE9FE;color:#7C3AED;">📢</div>
+            <div><div class="lbl">Notices</div><div class="desc">All society notices</div></div>
+          </div>
+          <div class="action-tile wide">
+            <div class="ic" style="background:#DCFCE7;color:var(--success);">📊</div>
+            <div><div class="lbl">Analytics</div><div class="desc">Platform usage &amp; metrics</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-tab active"><span class="ic">🏠</span>Dashboard</div>
+        <div class="nav-tab" onclick="go('saCreateSociety')"><span class="ic">🏢</span>Societies</div>
+        <div class="nav-tab"><span class="ic">📊</span>Analytics</div>
+        <div class="nav-tab" onclick="go('saProfile')"><span class="ic">👤</span>Profile</div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-saCreateSociety">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('superAdminDashboard')">←</div><div><div class="title">Create Society</div><div class="sub">Onboard new society</div></div></div>
+      <div class="screen-body">
+        <div class="step-indicator"><div class="seg done"></div><div class="seg"></div><div class="seg"></div></div>
+        <div class="step-label">STEP 1 — Society Details</div>
+        <div class="field"><label>Society Name</label><input type="text" placeholder="e.g. Green Valley Society"></div>
+        <div class="field"><label>Address</label><input type="text" placeholder="Street, Area"></div>
+        <div class="field-row" style="display:flex;gap:10px;">
+          <div class="field" style="flex:1;"><label>City</label><input type="text" placeholder="City"></div>
+          <div class="field" style="flex:1;"><label>State</label><input type="text" placeholder="State"></div>
+        </div>
+        <div class="field"><label>Pincode</label><input type="text" placeholder="Pincode"></div>
+        <div class="field"><label>Society Logo</label>
+          <div class="card" style="display:flex;align-items:center;gap:12px;border-style:dashed;">
+            <div class="avatar" style="background:#F1F5F9;color:var(--text-secondary);">📷</div>
+            <div style="font-size:13px;color:var(--text-secondary);">Tap to upload logo</div>
+          </div>
+        </div>
+      </div>
+      <div style="padding:16px 20px 26px;">
+        <button class="btn btn-primary" onclick="go('saGenerateId')">Continue →</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-saGenerateId">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('saCreateSociety')">←</div><div><div class="title">Society ID</div></div></div>
+      <div class="screen-body">
+        <div class="step-indicator"><div class="seg done"></div><div class="seg done"></div><div class="seg"></div></div>
+        <div class="step-label">STEP 2 — Generated ID</div>
+        <div class="card" style="text-align:center;padding:30px 16px;margin-bottom:24px;">
+          <div style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">Society ID</div>
+          <div style="font-size:28px;font-weight:800;color:var(--primary);letter-spacing:.06em;">SOC000125</div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:12px;">This ID uniquely identifies the society in the system.</div>
+        </div>
+        <div class="section-title">Create Society Admin (Main Secretary)</div>
+        <div class="field"><label>Admin Name</label><input type="text" placeholder="Full Name"></div>
+        <div class="field"><label>Email</label><input type="email" placeholder="admin@society.com"></div>
+        <div class="field"><label>Mobile Number</label><input type="tel" placeholder="10-digit mobile"></div>
+        <div class="field"><label>Temporary Password</label><input type="text" placeholder="Set temporary password"></div>
+      </div>
+      <div style="padding:16px 20px 26px;">
+        <button class="btn btn-primary" onclick="go('saSuccess')">Create Society &amp; Admin →</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-saSuccess">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="center-state">
+        <div class="state-icon bg-green" style="background:#DCFCE7;color:var(--success);">✓</div>
+        <div class="state-title">Society Created</div>
+        <div class="state-sub">Green Valley Society has been created successfully and is now active.</div>
+        <div class="card" style="width:100%;margin-top:24px;text-align:left;">
+          <div class="info-row" style="border-top:none;padding-top:0;"><span class="k">Society ID</span><span class="v">SOC000125</span></div>
+          <div class="info-row"><span class="k">Society</span><span class="v">Green Valley Society</span></div>
+          <div class="info-row"><span class="k">Admin</span><span class="v">Assigned</span></div>
+          <div class="info-row"><span class="k">Status</span><span class="v" style="color:var(--success);">Active</span></div>
+        </div>
+      </div>
+      <div style="padding:16px 20px 26px;">
+        <button class="btn btn-primary" onclick="go('superAdminDashboard')">Done</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-saSocietyAdmins">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('superAdminDashboard')">←</div><div><div class="title">Society Admins</div><div class="sub">All societies</div></div></div>
+      <div class="screen-body">
+        <div class="search-bar">🔍 <span>Search admin by name or society</span></div>
+        <div class="history-card">
+          <div class="ic bg-green">🗂️</div>
+          <div><div class="t1">Meena Shah</div><div class="t2">Green Valley Society · SOC000125</div></div>
+          <div class="time"><span class="chip chip-green">Active</span></div>
+        </div>
+        <div class="history-card">
+          <div class="ic bg-green">🗂️</div>
+          <div><div class="t1">Rajesh Desai</div><div class="t2">Sunrise Apartments · SOC000098</div></div>
+          <div class="time"><span class="chip chip-green">Active</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-saResidents">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('superAdminDashboard')">←</div><div><div class="title">All Residents</div><div class="sub">Platform-wide view</div></div></div>
+      <div class="screen-body">
+        <div class="search-bar">🔍 <span>Search resident, flat or society</span></div>
+        <div class="history-card">
+          <div class="ic bg-blue">🧑‍🤝‍🧑</div>
+          <div><div class="t1">Anil Kapoor</div><div class="t2">Green Valley · A-302 · Owner</div></div>
+          <div class="time"><span class="chip chip-green">Approved</span></div>
+        </div>
+        <div class="history-card">
+          <div class="ic bg-amber" style="background:#FEF3C7;color:var(--warning);">🕓</div>
+          <div><div class="t1">Priya Mehta</div><div class="t2">Sunrise Apartments · B-201</div></div>
+          <div class="time"><span class="chip chip-amber">Pending</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-saWatchmen">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('superAdminDashboard')">←</div><div><div class="title">All Watchmen</div><div class="sub">Platform-wide view</div></div></div>
+      <div class="screen-body">
+        <div class="search-bar">🔍 <span>Search watchman or society</span></div>
+        <div class="history-card">
+          <div class="ic bg-blue">🛡️</div>
+          <div><div class="t1">Ramesh Patil</div><div class="t2">Green Valley Society</div></div>
+          <div class="time"><span class="chip chip-green">Active</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-saMaintenance">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('superAdminDashboard')">←</div><div><div class="title">Maintenance Monitor</div><div class="sub">All societies</div></div></div>
+      <div class="screen-body">
+        <div class="search-bar">🔍 <span>Search by society, wing or flat</span></div>
+        <div class="card" style="margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div style="font-weight:700;">Green Valley Society</div>
+            <span class="chip chip-green">85% Collected</span>
+          </div>
+          <div class="info-row" style="border:none;padding-top:0;"><span class="k">Total Flats</span><span class="v">120</span></div>
+          <div class="info-row"><span class="k">Paid</span><span class="v" style="color:var(--success);">102</span></div>
+          <div class="info-row"><span class="k">Pending</span><span class="v" style="color:var(--warning);">14</span></div>
+          <div class="info-row"><span class="k">Overdue</span><span class="v" style="color:var(--error);">4</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-saProfile">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="title">Profile</div></div>
+      <div class="screen-body">
+        <div class="card" style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+          <div class="avatar" style="width:64px;height:64px;font-size:24px;background:#111827;color:#fff;">SA</div>
+          <div><div class="resident-name">Super Admin</div><div class="resident-meta">Platform Administrator</div></div>
+        </div>
+        <div class="section-title" style="margin-top:0;">Settings</div>
+        <div class="card" style="padding:4px 16px;">
+          <div class="info-row"><span class="k">🌐 Language</span><span class="v">English ›</span></div>
+          <div class="info-row"><span class="k">🔑 Change Password</span><span class="v">›</span></div>
+          <div class="info-row"><span class="k">ℹ️ About</span><span class="v">›</span></div>
+        </div>
+        <button class="btn btn-error" style="margin-top:20px;" onclick="go('unifiedLogin')">Logout</button>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-tab" onclick="go('superAdminDashboard')"><span class="ic">🏠</span>Dashboard</div>
+        <div class="nav-tab"><span class="ic">🏢</span>Societies</div>
+        <div class="nav-tab"><span class="ic">📊</span>Analytics</div>
+        <div class="nav-tab active"><span class="ic">👤</span>Profile</div>
+      </div>
+    </div>
+
+    <!-- ================= MAIN SECRETARY FLOW ================= -->
+    <div class="screen" id="scr-mainSecDashboard">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="screen-body">
+        <div class="greet-card" style="background:linear-gradient(135deg,#0F766E 0%, #064E3B 100%);">
+          <div class="role">Society Admin (Main Secretary)</div>
+          <div class="name">Green Valley Society</div>
+          <div class="shift">🔑&nbsp; SOC000125</div>
+        </div>
+        <div class="section-title">Modules</div>
+        <div class="action-grid">
+          <div class="action-tile" onclick="go('manageWings')">
+            <div class="ic bg-blue">🏢</div><div class="lbl">Wings</div><div class="desc">Manage &amp; create</div>
+          </div>
+          <div class="action-tile" onclick="go('msResidents')">
+            <div class="ic bg-green">🧑‍🤝‍🧑</div><div class="lbl">Residents</div><div class="desc">View &amp; approve</div>
+          </div>
+          <div class="action-tile" onclick="go('manageWingSecs')">
+            <div class="ic bg-purple">🗂️</div><div class="lbl">Wing Secs</div><div class="desc">Manage sub-admins</div>
+          </div>
+          <div class="action-tile" onclick="go('manageWatchmen')">
+            <div class="ic bg-amber">🛡️</div><div class="lbl">Watchmen</div><div class="desc">Manage staff</div>
+          </div>
+          <div class="action-tile">
+            <div class="ic bg-red">🚶</div><div class="lbl">Visitors</div><div class="desc">Society-wide</div>
+          </div>
+          <div class="action-tile" onclick="go('msNotices')">
+            <div class="ic" style="background:#EDE9FE;color:#7C3AED;">📢</div><div class="lbl">Notices</div><div class="desc">Society-wide</div>
+          </div>
+          <div class="action-tile wide" onclick="go('msMaintenance')">
+            <div class="ic" style="background:#F1F5F9;color:var(--text-primary);">🛠️</div>
+            <div><div class="lbl">Maintenance</div><div class="desc">Manage all wings</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-tab active"><span class="ic">🏠</span>Dashboard</div>
+        <div class="nav-tab"><span class="ic">🚶</span>Visitors</div>
+        <div class="nav-tab" onclick="go('msProfile')"><span class="ic">👤</span>Profile</div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-manageWings">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('mainSecDashboard')">←</div><div><div class="title">Manage Wings</div><div class="sub">Green Valley Society</div></div></div>
+      <div class="screen-body">
+        <div class="card" style="margin-bottom:20px;">
+          <div class="section-title" style="margin-top:0;">Create New Wing</div>
+          <div class="field"><label>Wing Name</label><input type="text" placeholder="e.g. A Wing"></div>
+          <div class="field"><label>Number of Floors</label><input type="number" placeholder="e.g. 10"></div>
+          <button class="btn btn-outline btn-sm" style="margin-bottom:10px;">Generate Flats Automatically</button>
+          <div class="card" style="padding:10px;background:var(--primary-light);border:none;">
+            <div style="font-weight:700;font-size:13px;color:var(--primary);margin-bottom:4px;">Preview</div>
+            <div style="font-size:12px;color:var(--text-primary);">Wing A: 101-110, 201-210, 301-310...</div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" style="margin-bottom:20px;" onclick="go('mainSecDashboard')">Save Wing</button>
+        <div class="section-title">Existing Wings</div>
+        <div class="history-card">
+          <div class="ic bg-blue">🏢</div>
+          <div><div class="t1">A Wing</div><div class="t2">10 Floors · 100 Flats</div></div>
+          <div class="time"><span class="chip chip-green">Active</span></div>
+        </div>
+        <div class="history-card">
+          <div class="ic bg-blue">🏢</div>
+          <div><div class="t1">B Wing</div><div class="t2">10 Floors · 100 Flats</div></div>
+          <div class="time"><span class="chip chip-green">Active</span></div>
+        </div>
+        <div class="history-card">
+          <div class="ic bg-blue">🏢</div>
+          <div><div class="t1">C Wing</div><div class="t2">10 Floors · 100 Flats</div></div>
+          <div class="time"><span class="chip chip-green">Active</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-manageWingSecs">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('mainSecDashboard')">←</div><div><div class="title">Wing Secretaries</div></div></div>
+      <div class="screen-body">
+        <div class="card" style="margin-bottom:20px;">
+          <div class="section-title" style="margin-top:0;">Add Wing Secretary</div>
+          <div class="field"><label>Name</label><input type="text" placeholder="Full name"></div>
+          <div class="field"><label>Mobile Number</label><input type="tel" placeholder="10-digit mobile"></div>
+          <div class="field"><label>Email</label><input type="email" placeholder="Email address"></div>
+          <div class="field"><label>Temporary Password</label><input type="text" placeholder="Set password"></div>
+          <div class="field"><label>Assign Wing</label>
+            <select><option>Select Wing</option><option>A Wing</option><option>B Wing</option><option>C Wing</option></select>
+          </div>
+          <button class="btn btn-primary btn-sm">Create Account</button>
+        </div>
+        <div class="section-title">Active Wing Secretaries</div>
+        <div class="history-card">
+          <div class="ic bg-purple">🗂️</div>
+          <div><div class="t1">Sunita Sharma</div><div class="t2">A Wing · +91 99887 76655</div></div>
+          <div class="time"><span class="chip chip-green">Active</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-manageWatchmen">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('mainSecDashboard')">←</div><div><div class="title">Manage Watchmen</div></div></div>
+      <div class="screen-body">
+        <div class="card" style="margin-bottom:20px;">
+          <div class="section-title" style="margin-top:0;">Add Watchman</div>
+          <div class="field"><label>Name</label><input type="text" placeholder="Full name"></div>
+          <div class="field"><label>Mobile Number</label><input type="tel" placeholder="10-digit mobile"></div>
+          <div class="field"><label>Temporary Password</label><input type="text" placeholder="Set password"></div>
+          <button class="btn btn-primary btn-sm">Create Account</button>
+        </div>
+        <div class="section-title">Active Watchmen</div>
+        <div class="history-card">
+          <div class="ic bg-blue">🛡️</div>
+          <div><div class="t1">Ramesh Patil</div><div class="t2">+91 98765 43210</div></div>
+          <div class="time"><span class="chip chip-green">Active</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-msResidents">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('mainSecDashboard')">←</div><div><div class="title">All Residents</div><div class="sub">Society-wide</div></div></div>
+      <div class="screen-body">
+        <button class="btn btn-outline btn-sm" style="margin-bottom:16px;" onclick="go('msAddResidentManual')">+ Add Resident (Manual)</button>
+        <div class="search-bar">🔍 <span>Search resident or flat</span></div>
+        <div class="section-title" style="margin-top:0;">Pending Approval</div>
+        <div class="history-card">
+          <div class="ic bg-amber" style="background:#FEF3C7;color:var(--warning);">🕓</div>
+          <div><div class="t1">Priya Mehta</div><div class="t2">A-105 · Tenant</div></div>
+          <div class="time"><span class="chip chip-blue" style="cursor:pointer;">Approve</span></div>
+        </div>
+        <div class="section-title">Approved Residents</div>
+        <div class="history-card">
+          <div class="ic bg-green" style="background:#DCFCE7;color:var(--success);">✓</div>
+          <div><div class="t1">Anil Kapoor</div><div class="t2">A-302 · Owner</div></div>
+          <div class="time"><span class="chip chip-green">Approved</span></div>
+        </div>
+        <div class="history-card">
+          <div class="ic bg-green" style="background:#DCFCE7;color:var(--success);">✓</div>
+          <div><div class="t1">Raj Malhotra</div><div class="t2">B-104 · Owner</div></div>
+          <div class="time"><span class="chip chip-green">Approved</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-msAddResidentManual">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('msResidents')">←</div><div><div class="title">Add Resident</div><div class="sub">Manual Entry · Society Admin</div></div></div>
+      <div class="screen-body">
+        <div class="field"><label>Resident Name (Optional)</label><input type="text" placeholder="Enter name"></div>
+        <div class="field"><label>Mobile Number</label>
+          <div style="display:flex;gap:8px;">
+            <div style="width:64px;height:52px;border-radius:14px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:var(--card);">+91</div>
+            <input type="tel" placeholder="10-digit mobile number" style="flex:1;">
+          </div>
+        </div>
+        <div class="field"><label>Wing</label>
+          <select><option>Select Wing</option><option>A Wing</option><option>B Wing</option><option>C Wing</option></select>
+        </div>
+        <div class="field"><label>Flat No.</label><input type="text" placeholder="e.g. 302"></div>
+        <div class="field"><label>Resident Status</label>
+          <select><option>Owner</option><option>Tenant</option></select>
+        </div>
+      </div>
+      <div style="padding:16px 20px 26px;">
+        <button class="btn btn-primary" onclick="go('msResidents')">Add Resident →</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-msNotices">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('mainSecDashboard')">←</div><div><div class="title">Society Notices</div><div class="sub">Published to entire society</div></div></div>
+      <div class="screen-body">
+        <button class="btn btn-primary btn-sm" style="margin-bottom:16px;">+ Publish Society Notice</button>
+        <div class="card" style="margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+            <div style="font-weight:700;font-size:15px;">Water Supply Cut</div>
+            <span class="chip chip-green">All Wings</span>
+          </div>
+          <div style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">Water supply stopped today 2 PM to 5 PM for tank cleaning.</div>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-sm">Edit</button>
+            <button class="btn btn-error btn-sm">Delete</button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+            <div style="font-weight:700;font-size:15px;">Annual General Meeting</div>
+            <span class="chip chip-green">All Wings</span>
+          </div>
+          <div style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">AGM scheduled for Sunday, 13 July 2026 at 5:00 PM in the clubhouse.</div>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-sm">Edit</button>
+            <button class="btn btn-error btn-sm">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-msMaintenance">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('mainSecDashboard')">←</div><div><div class="title">Maintenance</div><div class="sub">All Wings · Society Admin</div></div></div>
+      <div class="screen-body">
+        <div class="card" style="display:flex;justify-content:space-around;text-align:center;margin-bottom:18px;">
+          <div><div style="font-size:20px;font-weight:800;color:var(--success);">85</div><div style="font-size:11px;color:var(--text-secondary);">Paid</div></div>
+          <div><div style="font-size:20px;font-weight:800;color:var(--warning);">14</div><div style="font-size:11px;color:var(--text-secondary);">Pending</div></div>
+          <div><div style="font-size:20px;font-weight:800;color:var(--error);">4</div><div style="font-size:11px;color:var(--text-secondary);">Overdue</div></div>
+        </div>
+        <div class="section-title" style="margin-top:0;">July 2026</div>
+        <div class="card" style="margin-bottom:10px;">
+          <div class="info-row" style="border:none;padding-top:0;"><span class="k">Flat A-302</span><span class="v">₹2,500</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="chip chip-green">✓ Paid</span>
+            <div class="btn-row"><button class="btn btn-outline btn-sm" style="width:auto;padding:0 12px;height:34px;font-size:12px;">Mark Pending</button></div>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:10px;">
+          <div class="info-row" style="border:none;padding-top:0;"><span class="k">Flat A-105</span><span class="v">₹2,500</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="chip chip-amber">Pending</span>
+            <div class="btn-row">
+              <button class="btn btn-outline btn-sm" style="width:auto;padding:0 12px;height:34px;font-size:12px;">Mark Paid</button>
+              <button class="btn btn-error btn-sm" style="width:auto;padding:0 12px;height:34px;font-size:12px;">Overdue</button>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:10px;">
+          <div class="info-row" style="border:none;padding-top:0;"><span class="k">Flat B-201</span><span class="v">₹2,500</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="chip chip-red">Overdue</span>
+            <div class="btn-row"><button class="btn btn-outline btn-sm" style="width:auto;padding:0 12px;height:34px;font-size:12px;">Mark Paid</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-msProfile">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="title">Profile</div></div>
+      <div class="screen-body">
+        <div class="card" style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+          <div class="avatar" style="width:64px;height:64px;font-size:24px;">MS</div>
+          <div><div class="resident-name">Meena Shah</div><div class="resident-meta">Society Admin · Green Valley</div></div>
+        </div>
+        <div class="section-title" style="margin-top:0;">Settings</div>
+        <div class="card" style="padding:4px 16px;">
+          <div class="info-row"><span class="k">🌐 Language</span><span class="v">English ›</span></div>
+          <div class="info-row"><span class="k">🔑 Change Password</span><span class="v">›</span></div>
+          <div class="info-row"><span class="k">ℹ️ About</span><span class="v">›</span></div>
+        </div>
+        <button class="btn btn-error" style="margin-top:20px;" onclick="go('unifiedLogin')">Logout</button>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-tab" onclick="go('mainSecDashboard')"><span class="ic">🏠</span>Dashboard</div>
+        <div class="nav-tab"><span class="ic">🚶</span>Visitors</div>
+        <div class="nav-tab active"><span class="ic">👤</span>Profile</div>
+      </div>
+    </div>
+
+    <!-- ================= WING SECRETARY FLOW ================= -->
+    <div class="screen" id="scr-wingSecDashboard">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="screen-body">
+        <div class="greet-card" style="background:linear-gradient(135deg,#0369A1 0%, #0C4A6E 100%);">
+          <div class="role">Wing Secretary</div>
+          <div class="name">Sunita Sharma</div>
+          <div class="shift">🏢&nbsp; A Wing Only</div>
+        </div>
+        <div class="section-title">Wing A Management</div>
+        <div class="action-grid">
+          <div class="action-tile" onclick="go('wsResidents')">
+            <div class="ic bg-green">🧑‍🤝‍🧑</div><div class="lbl">Residents</div><div class="desc">A Wing only</div>
+          </div>
+          <div class="action-tile">
+            <div class="ic bg-amber">🚶</div><div class="lbl">Visitors</div><div class="desc">A Wing only</div>
+          </div>
+          <div class="action-tile" onclick="go('wsNotices')">
+            <div class="ic bg-purple">📢</div><div class="lbl">Notices</div><div class="desc">A Wing only</div>
+          </div>
+          <div class="action-tile" onclick="go('wsMaintenance')">
+            <div class="ic bg-red">🛠️</div><div class="lbl">Maintenance</div><div class="desc">A Wing only</div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-tab active"><span class="ic">🏠</span>Dashboard</div>
+        <div class="nav-tab"><span class="ic">🚶</span>Visitors</div>
+        <div class="nav-tab" onclick="go('wsProfile')"><span class="ic">👤</span>Profile</div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-wsResidents">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('wingSecDashboard')">←</div><div><div class="title">A Wing Residents</div></div></div>
+      <div class="screen-body">
+        <button class="btn btn-outline btn-sm" style="margin-bottom:16px;" onclick="go('wsAddResidentManual')">+ Add Resident (Manual)</button>
+        <div class="search-bar">🔍 <span>Search A Wing resident or flat</span></div>
+        <div class="section-title" style="margin-top:0;">Pending Approval</div>
+        <div class="history-card">
+          <div class="ic bg-amber" style="background:#FEF3C7;color:var(--warning);">🕓</div>
+          <div><div class="t1">Priya Mehta</div><div class="t2">A-105 · Tenant</div></div>
+          <div class="time"><span class="chip chip-blue" style="cursor:pointer;">Approve</span></div>
+        </div>
+        <div class="section-title">Approved</div>
+        <div class="history-card">
+          <div class="ic bg-green" style="background:#DCFCE7;color:var(--success);">✓</div>
+          <div><div class="t1">Anil Kapoor</div><div class="t2">A-302 · Owner</div></div>
+          <div class="time"><span class="chip chip-green">Approved</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-wsAddResidentManual">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('wsResidents')">←</div><div><div class="title">Add Resident</div><div class="sub">Manual Entry · A Wing Secretary</div></div></div>
+      <div class="screen-body">
+        <div class="field"><label>Resident Name (Optional)</label><input type="text" placeholder="Enter name"></div>
+        <div class="field"><label>Mobile Number</label>
+          <div style="display:flex;gap:8px;">
+            <div style="width:64px;height:52px;border-radius:14px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:var(--card);">+91</div>
+            <input type="tel" placeholder="10-digit mobile number" style="flex:1;">
+          </div>
+        </div>
+        <div class="field"><label>Wing</label>
+          <select disabled><option selected>A Wing</option></select>
+          <div class="hint">You can only add residents to your assigned wing.</div>
+        </div>
+        <div class="field"><label>Flat No.</label><input type="text" placeholder="e.g. 105"></div>
+        <div class="field"><label>Resident Status</label>
+          <select><option>Owner</option><option>Tenant</option></select>
+        </div>
+      </div>
+      <div style="padding:16px 20px 26px;">
+        <button class="btn btn-primary" onclick="go('wsResidents')">Add Resident →</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-wsNotices">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('wingSecDashboard')">←</div><div><div class="title">A Wing Notices</div></div></div>
+      <div class="screen-body">
+        <button class="btn btn-primary btn-sm" style="margin-bottom:16px;">+ Publish Wing Notice</button>
+        <div class="card" style="margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+            <div style="font-weight:700;font-size:15px;">Lift Maintenance</div>
+            <span class="chip chip-blue">A Wing</span>
+          </div>
+          <div style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">Lift 1 out of service from 10 AM to 12 PM today.</div>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-sm">Edit</button>
+            <button class="btn btn-error btn-sm">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-wsMaintenance">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('wingSecDashboard')">←</div><div><div class="title">A Wing Maintenance</div></div></div>
+      <div class="screen-body">
+        <div class="card" style="display:flex;justify-content:space-around;text-align:center;margin-bottom:18px;">
+          <div><div style="font-size:20px;font-weight:800;color:var(--success);">28</div><div style="font-size:11px;color:var(--text-secondary);">Paid</div></div>
+          <div><div style="font-size:20px;font-weight:800;color:var(--warning);">5</div><div style="font-size:11px;color:var(--text-secondary);">Pending</div></div>
+          <div><div style="font-size:20px;font-weight:800;color:var(--error);">2</div><div style="font-size:11px;color:var(--text-secondary);">Overdue</div></div>
+        </div>
+        <div class="section-title" style="margin-top:0;">July 2026 — A Wing</div>
+        <div class="card" style="margin-bottom:10px;">
+          <div class="info-row" style="border:none;padding-top:0;"><span class="k">Flat A-302</span><span class="v">₹2,500</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="chip chip-green">✓ Paid</span>
+            <button class="btn btn-outline btn-sm" style="width:auto;padding:0 12px;height:34px;font-size:12px;">Mark Pending</button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:10px;">
+          <div class="info-row" style="border:none;padding-top:0;"><span class="k">Flat A-105</span><span class="v">₹2,500</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="chip chip-amber">Pending</span>
+            <div class="btn-row">
+              <button class="btn btn-outline btn-sm" style="width:auto;padding:0 12px;height:34px;font-size:12px;">Mark Paid</button>
+              <button class="btn btn-error btn-sm" style="width:auto;padding:0 12px;height:34px;font-size:12px;">Overdue</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-wsProfile">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="title">Profile</div></div>
+      <div class="screen-body">
+        <div class="card" style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+          <div class="avatar" style="width:64px;height:64px;font-size:24px;">SS</div>
+          <div><div class="resident-name">Sunita Sharma</div><div class="resident-meta">Wing Secretary · A Wing</div></div>
+        </div>
+        <div class="section-title" style="margin-top:0;">Settings</div>
+        <div class="card" style="padding:4px 16px;">
+          <div class="info-row"><span class="k">🌐 Language</span><span class="v">English ›</span></div>
+          <div class="info-row"><span class="k">🔑 Change Password</span><span class="v">›</span></div>
+          <div class="info-row"><span class="k">ℹ️ About</span><span class="v">›</span></div>
+        </div>
+        <button class="btn btn-error" style="margin-top:20px;" onclick="go('unifiedLogin')">Logout</button>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-tab" onclick="go('wingSecDashboard')"><span class="ic">🏠</span>Dashboard</div>
+        <div class="nav-tab"><span class="ic">🚶</span>Visitors</div>
+        <div class="nav-tab active"><span class="ic">👤</span>Profile</div>
+      </div>
+    </div>
+
+    <!-- ================= RESIDENT FLOW ================= -->
+    <div class="screen" id="scr-searchSociety">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div><div class="title">Join Society</div><div class="sub">Find your society to continue</div></div></div>
+      <div class="screen-body">
+        <div class="search-bar">🔍 <span>Search society by name or pincode</span></div>
+        <div class="section-title" style="margin-top:0;">Results</div>
+        <div class="card" style="margin-bottom:12px; cursor:pointer;" onclick="go('selectFlatResident')">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-weight:700;font-size:15px;">Green Valley Society</div>
+              <div style="font-size:12px;color:var(--text-secondary);">Kharadi, Pune 411014</div>
+            </div>
+            <span style="font-size:11px;color:var(--text-secondary);">SOC000125</span>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:12px; cursor:pointer; opacity:0.6;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-weight:700;font-size:15px;">Green Acres</div>
+              <div style="font-size:12px;color:var(--text-secondary);">Wakad, Pune 411057</div>
+            </div>
+            <span style="font-size:11px;color:var(--text-secondary);">SOC000098</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-selectFlatResident">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('searchSociety')">←</div><div><div class="title">Select Flat</div><div class="sub">Green Valley Society</div></div></div>
+      <div class="screen-body">
+        <div class="field"><label>Wing</label>
+          <select><option>Select Wing</option><option>A Wing</option><option>B Wing</option><option>C Wing</option></select>
+        </div>
+        <div class="field"><label>Flat No.</label>
+          <input type="text" placeholder="e.g. 302">
+        </div>
+        <div class="field"><label>I am a</label>
+          <select><option>Owner</option><option>Tenant</option></select>
+        </div>
+      </div>
+      <div style="padding:16px 20px 26px;">
+        <button class="btn btn-primary" onclick="go('residentPending')">Submit →</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-residentPending">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="center-state">
+        <div class="state-icon bg-amber" style="background:#FEF3C7;color:var(--warning);">🕓</div>
+        <div class="state-title">Verification Pending</div>
+        <div class="state-sub">Your details have been sent to the Society Admin or Wing Secretary for approval. You'll be notified once verified.</div>
+        <div style="font-size:12px;color:var(--text-secondary);margin:22px 0 12px;">Prototype: simulate approval</div>
+        <button class="btn btn-primary btn-sm" onclick="go('residentDashboard')">✓ Simulate: Verified — Continue</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-residentDashboard">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="screen-body">
+        <div class="greet-card" style="background:linear-gradient(135deg,#7C3AED 0%, #4C1D95 100%);">
+          <div class="role">Resident</div>
+          <div class="name">Anil Kapoor</div>
+          <div class="shift">🏠&nbsp; A Wing · Flat 302 · Owner</div>
+        </div>
+        <div class="section-title">Modules</div>
+        <div class="action-grid">
+          <div class="action-tile">
+            <div class="ic bg-amber">🕓</div><div class="lbl">Visitor History</div>
+          </div>
+          <div class="action-tile" onclick="go('resNotices')">
+            <div class="ic bg-purple">📢</div><div class="lbl">Notices</div>
+          </div>
+          <div class="action-tile wide" onclick="go('resMaintenance')">
+            <div class="ic bg-red">🛠️</div>
+            <div><div class="lbl">Maintenance</div><div class="desc">View payment status</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-tab active"><span class="ic">🏠</span>Home</div>
+        <div class="nav-tab"><span class="ic">📢</span>Notices</div>
+        <div class="nav-tab" onclick="go('resProfile')"><span class="ic">👤</span>Profile</div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-resNotices">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('residentDashboard')">←</div><div><div class="title">Notices</div><div class="sub">Read only</div></div></div>
+      <div class="screen-body">
+        <div class="card" style="margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+            <div style="font-weight:700;font-size:15px;">Water Supply Cut</div>
+            <span class="chip chip-green">Society</span>
+          </div>
+          <div style="font-size:13px;color:var(--text-secondary);">Water supply stopped today 2 PM to 5 PM for tank cleaning.</div>
+          <div style="font-size:11px;color:var(--text-secondary);margin-top:8px;">Published by Society Admin · 9 Jul 2026</div>
+        </div>
+        <div class="card" style="margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+            <div style="font-weight:700;font-size:15px;">Lift Maintenance</div>
+            <span class="chip chip-blue">A Wing</span>
+          </div>
+          <div style="font-size:13px;color:var(--text-secondary);">Lift 1 out of service from 10 AM to 12 PM today.</div>
+          <div style="font-size:11px;color:var(--text-secondary);margin-top:8px;">Published by Wing Secretary · 9 Jul 2026</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-resMaintenance">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('residentDashboard')">←</div><div><div class="title">Maintenance</div><div class="sub">Read Only · Flat A-302</div></div></div>
+      <div class="screen-body">
+        <div class="section-title" style="margin-top:0;">Payment History</div>
+        <div class="card" style="margin-bottom:10px;">
+          <div class="info-row" style="border:none;padding-top:0;"><span class="k">July 2026</span><span class="v">₹2,500</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="chip chip-green">✓ Paid</span>
+            <span style="font-size:11px;color:var(--text-secondary);">Marked on 5 Jul</span>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:10px;">
+          <div class="info-row" style="border:none;padding-top:0;"><span class="k">June 2026</span><span class="v">₹2,500</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="chip chip-green">✓ Paid</span>
+            <span style="font-size:11px;color:var(--text-secondary);">Marked on 3 Jun</span>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:10px;">
+          <div class="info-row" style="border:none;padding-top:0;"><span class="k">May 2026</span><span class="v">₹2,500</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="chip chip-green">✓ Paid</span>
+            <span style="font-size:11px;color:var(--text-secondary);">Marked on 1 May</span>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:10px;">
+          <div class="info-row" style="border:none;padding-top:0;"><span class="k">April 2026</span><span class="v">₹2,500</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="chip chip-green">✓ Paid</span>
+            <span style="font-size:11px;color:var(--text-secondary);">Marked on 2 Apr</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-resProfile">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="title">Profile</div></div>
+      <div class="screen-body">
+        <div class="card" style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+          <div class="avatar" style="width:64px;height:64px;font-size:24px;">AK</div>
+          <div><div class="resident-name">Anil Kapoor</div><div class="resident-meta">Resident · A-302 · Owner</div></div>
+        </div>
+        <div class="section-title" style="margin-top:0;">Settings</div>
+        <div class="card" style="padding:4px 16px;">
+          <div class="info-row"><span class="k">🌐 Language</span><span class="v">English ›</span></div>
+          <div class="info-row"><span class="k">🔑 Change Password</span><span class="v">›</span></div>
+          <div class="info-row"><span class="k">ℹ️ About</span><span class="v">›</span></div>
+          <div class="info-row"><span class="k">📄 Privacy Policy</span><span class="v">›</span></div>
+        </div>
+        <button class="btn btn-error" style="margin-top:20px;" onclick="go('unifiedLogin')">Logout</button>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-tab" onclick="go('residentDashboard')"><span class="ic">🏠</span>Home</div>
+        <div class="nav-tab"><span class="ic">📢</span>Notices</div>
+        <div class="nav-tab active"><span class="ic">👤</span>Profile</div>
+      </div>
+    </div>
+
+    <!-- ================= WATCHMAN FLOW ================= -->
+    <div class="screen" id="scr-watchmanDashboard">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="screen-body">
+        <div class="greet-card">
+          <div class="role">Watchman</div>
+          <div class="name">Ramesh Patil</div>
+          <div class="shift">🕐&nbsp; Gate 1 · Green Valley Society</div>
+        </div>
+        <div class="section-title">Quick Actions</div>
+        <div class="action-grid">
+          <div class="action-tile wide" onclick="go('visitorEntry')">
+            <div class="ic bg-blue">🚶</div>
+            <div>
+              <div class="lbl">Visitor Entry</div>
+              <div class="desc">Log Guest, Delivery, Maid, Cab, Service</div>
+            </div>
+          </div>
+          <div class="action-tile wide" onclick="go('visitorHistory')">
+            <div class="ic bg-amber">🕓</div>
+            <div>
+              <div class="lbl">Visitor History</div>
+              <div class="desc">Today's log</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-tab active"><span class="ic">🏠</span>Home</div>
+        <div class="nav-tab" onclick="go('visitorHistory')"><span class="ic">🕓</span>History</div>
+        <div class="nav-tab" onclick="go('wmProfile')"><span class="ic">👤</span>Profile</div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-visitorEntry">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('watchmanDashboard')">←</div><div><div class="title">New Visitor Entry</div><div class="sub">Step 1 — Select Visitor Type</div></div></div>
+      <div class="step-indicator"><div class="seg done"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div></div>
+      <div class="screen-body">
+        <div class="type-grid">
+          <div class="type-card selected" onclick="selectType(this)"><div class="ic">🙋</div><div class="lbl">Guest</div></div>
+          <div class="type-card" onclick="selectType(this)"><div class="ic">📦</div><div class="lbl">Delivery</div></div>
+          <div class="type-card" onclick="selectType(this)"><div class="ic">🧹</div><div class="lbl">Maid</div></div>
+          <div class="type-card" onclick="selectType(this)"><div class="ic">🚕</div><div class="lbl">Cab Driver</div></div>
+          <div class="type-card" onclick="selectType(this)"><div class="ic">🛠️</div><div class="lbl">Service Person</div></div>
+        </div>
+      </div>
+      <div style="padding:16px 20px 26px;">
+        <button class="btn btn-primary" onclick="go('visitorDetails')">Continue →</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-visitorDetails">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('visitorEntry')">←</div><div><div class="title">Visitor Details</div><div class="sub">Step 2 — Enter details</div></div></div>
+      <div class="step-indicator"><div class="seg done"></div><div class="seg done"></div><div class="seg"></div><div class="seg"></div></div>
+      <div class="screen-body">
+        <div class="field"><label>Visitor Name</label><input type="text" placeholder="e.g. Suresh Kumar" value="Suresh Kumar"></div>
+        <div class="field"><label>Mobile Number</label><input type="tel" placeholder="10-digit mobile number" value="98765 43210"></div>
+      </div>
+      <div style="padding:16px 20px 26px;">
+        <button class="btn btn-primary" onclick="go('visitorSelectFlat')">Continue →</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-visitorSelectFlat">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('visitorDetails')">←</div><div><div class="title">Select Flat</div><div class="sub">Step 3 — Where is the visitor going?</div></div></div>
+      <div class="step-indicator"><div class="seg done"></div><div class="seg done"></div><div class="seg done"></div><div class="seg"></div></div>
+      <div class="screen-body">
+        <div class="field"><label>Wing</label>
+          <select><option>Select Wing</option><option selected>A Wing</option><option>B Wing</option><option>C Wing</option></select>
+        </div>
+        <div class="section-title">Select Flat</div>
+        <div class="flat-grid">
+          <div class="flat-card">101<span class="status">Occupied</span></div>
+          <div class="flat-card">102<span class="status">Occupied</span></div>
+          <div class="flat-card vacant">103<span class="status">Vacant</span></div>
+          <div class="flat-card">104<span class="status">Occupied</span></div>
+          <div class="flat-card">105<span class="status">Occupied</span></div>
+          <div class="flat-card" onclick="go('visitorApprovalCall')" style="border-color:var(--primary);background:var(--primary-light);">302<span class="status" style="color:var(--primary);">Selected</span></div>
+        </div>
+      </div>
+      <div style="padding:16px 20px 26px;">
+        <button class="btn btn-primary" onclick="go('visitorApprovalCall')">Continue →</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-visitorApprovalCall">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="icon-btn" onclick="go('visitorSelectFlat')">←</div><div><div class="title">Resident Details</div><div class="sub">Step 4 — Call for approval</div></div></div>
+      <div class="step-indicator"><div class="seg done"></div><div class="seg done"></div><div class="seg done"></div><div class="seg done"></div></div>
+      <div class="screen-body">
+        <div class="resident-card" style="text-align:center; padding:24px 16px;">
+          <div class="avatar" style="margin:0 auto 12px;">AK</div>
+          <div class="resident-name" style="font-size:20px;">Anil Kapoor</div>
+          <div class="resident-meta" style="font-size:14px;margin-bottom:4px;">A Wing · Flat 302</div>
+          <div style="font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:20px;">+91 90000 11122</div>
+          <a href="tel:+919000011122" style="text-decoration:none;">
+            <button class="btn btn-primary" style="background:#059669;box-shadow:0 4px 10px rgba(5,150,105,.25);font-size:18px;height:64px;">📞 Call Resident</button>
+          </a>
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:14px;">Call the resident for verbal approval.<br>No in-app notification. No QR code.</div>
+        </div>
+        <div class="divider"></div>
+        <div class="section-title">Visitor Summary</div>
+        <div class="card">
+          <div class="info-row" style="border:none;padding-top:0;"><span class="k">Name</span><span class="v">Suresh Kumar</span></div>
+          <div class="info-row"><span class="k">Mobile</span><span class="v">98765 43210</span></div>
+          <div class="info-row"><span class="k">Type</span><span class="v">Guest</span></div>
+        </div>
+      </div>
+      <div style="padding:16px 20px 26px;display:flex;gap:10px;">
+        <button class="btn btn-error" style="flex:1;" onclick="go('watchmanDashboard')">Deny Entry</button>
+        <button class="btn btn-success" style="flex:1;" onclick="go('visitorSuccess')">Allow Entry</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-visitorSuccess">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="center-state">
+        <div class="state-icon bg-green" style="background:#DCFCE7;color:var(--success);">✓</div>
+        <div class="state-title">Visitor Entry Saved</div>
+        <div class="state-sub">The visitor has been logged successfully.</div>
+        <div class="card" style="width:100%;margin-top:24px;text-align:left;">
+          <div class="info-row" style="border-top:none;padding-top:0;"><span class="k">Visitor</span><span class="v">Suresh Kumar</span></div>
+          <div class="info-row"><span class="k">Type</span><span class="v">Guest</span></div>
+          <div class="info-row"><span class="k">Flat</span><span class="v">A-302</span></div>
+          <div class="info-row"><span class="k">Entry Time</span><span class="v">9:42 AM</span></div>
+          <div class="info-row"><span class="k">Approved By</span><span class="v">Phone Call</span></div>
+        </div>
+      </div>
+      <div style="padding:16px 20px 26px;">
+        <button class="btn btn-primary" onclick="go('watchmanDashboard')">Done</button>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-visitorHistory">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div><div class="title">Visitor History</div><div class="sub">Today · 18 entries</div></div><div class="icon-btn" style="margin-left:auto;">🔍</div></div>
+      <div class="screen-body">
+        <div class="history-card">
+          <div class="ic bg-green" style="background:#DCFCE7;color:var(--success);">✓</div>
+          <div><div class="t1">Suresh Kumar</div><div class="t2">Guest · A-302</div><div style="font-size:10px;color:var(--text-secondary);margin-top:2px;">Approved By: Phone Call</div></div>
+          <div class="time">9:42 AM<br><span class="chip chip-blue" style="margin-top:4px;cursor:pointer;">Exit</span></div>
+        </div>
+        <div class="history-card">
+          <div class="ic bg-blue">📦</div>
+          <div><div class="t1">Zomato Delivery</div><div class="t2">Delivery · B-104</div><div style="font-size:10px;color:var(--text-secondary);margin-top:2px;">Approved By: Phone Call</div></div>
+          <div class="time">9:20 AM<br><span class="chip chip-gray" style="margin-top:4px;">Exited 9:25</span></div>
+        </div>
+        <div class="history-card">
+          <div class="ic bg-purple">🧹</div>
+          <div><div class="t1">Sunita Devi</div><div class="t2">Maid · A-302</div><div style="font-size:10px;color:var(--text-secondary);margin-top:2px;">Approved By: Phone Call</div></div>
+          <div class="time">8:10 AM<br><span class="chip chip-gray" style="margin-top:4px;">Exited 11:30</span></div>
+        </div>
+        <div class="history-card">
+          <div class="ic bg-amber" style="background:#FEF3C7;color:var(--warning);">🛠️</div>
+          <div><div class="t1">Ravi Electrician</div><div class="t2">Service · A-302</div><div style="font-size:10px;color:var(--text-secondary);margin-top:2px;">Approved By: Phone Call</div></div>
+          <div class="time">7:48 AM<br><span class="chip chip-gray" style="margin-top:4px;">Exited 9:00</span></div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-tab" onclick="go('watchmanDashboard')"><span class="ic">🏠</span>Home</div>
+        <div class="nav-tab active"><span class="ic">🕓</span>History</div>
+        <div class="nav-tab" onclick="go('wmProfile')"><span class="ic">👤</span>Profile</div>
+      </div>
+    </div>
+
+    <div class="screen" id="scr-wmProfile">
+      <div class="status-bar"><span>9:41</span><span>●●● 5G 🔋92%</span></div>
+      <div class="app-bar"><div class="title">Profile</div></div>
+      <div class="screen-body">
+        <div class="card" style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+          <div class="avatar" style="width:64px;height:64px;font-size:24px;">RP</div>
+          <div><div class="resident-name">Ramesh Patil</div><div class="resident-meta">Watchman · Gate 1</div></div>
+        </div>
+        <div class="section-title" style="margin-top:0;">Settings</div>
+        <div class="card" style="padding:4px 16px;">
+          <div class="info-row"><span class="k">🌐 Language</span><span class="v">English ›</span></div>
+          <div class="info-row"><span class="k">🔑 Change Password</span><span class="v">›</span></div>
+          <div class="info-row"><span class="k">ℹ️ About</span><span class="v">›</span></div>
+        </div>
+        <button class="btn btn-error" style="margin-top:20px;" onclick="go('unifiedLogin')">Logout</button>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-tab" onclick="go('watchmanDashboard')"><span class="ic">🏠</span>Home</div>
+        <div class="nav-tab" onclick="go('visitorHistory')"><span class="ic">🕓</span>History</div>
+        <div class="nav-tab active"><span class="ic">👤</span>Profile</div>
+      </div>
+    </div>
+
+  </div> <!-- /phone-screen -->
+</div> <!-- /phone-shell -->
+
+<!-- ================= NOTES PANEL ================= -->
+<div class="notes-panel" id="notesPanel"></div>
+
+</div> <!-- /stage-inner -->
+</div> <!-- /stage -->
+
+<script>
+  const screens = document.querySelectorAll('.screen');
+  const navItems = document.querySelectorAll('.nav-item');
+  let currentRole = null;
+
+  function go(screenId) {
+    screens.forEach(s => s.classList.remove('active'));
+    navItems.forEach(n => n.classList.remove('active'));
+    const targetScreen = document.getElementById('scr-' + screenId);
+    if (targetScreen) targetScreen.classList.add('active');
+    const targetNav = document.querySelector(`.nav-item[data-screen="${screenId}"]`);
+    if (targetNav) targetNav.classList.add('active');
+    updateNotes(screenId);
+  }
+
+  function selectLang(el){
+    el.parentElement.querySelectorAll('.type-card').forEach(c=>c.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function selectType(el){
+    el.parentElement.querySelectorAll('.type-card').forEach(c=>c.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function simulateLogin() {
+    const input = document.getElementById('loginUsername').value.toLowerCase().trim();
+    if(input === 'superadmin') {
+      currentRole = 'superadmin';
+      go('superAdminDashboard');
+    } else if (input === 'mainsec') {
+      currentRole = 'mainsec';
+      go('firstLoginPasswordChange');
+    } else if (input === 'wingsec') {
+      currentRole = 'wingsec';
+      go('firstLoginPasswordChange');
+    } else if (input === 'watchman') {
+      currentRole = 'watchman';
+      go('firstLoginPasswordChange');
+    } else if (input === 'resident') {
+      currentRole = 'resident';
+      go('searchSociety');
+    } else {
+      currentRole = 'resident';
+      go('searchSociety');
+    }
+  }
+
+  function routeAfterPasswordChange() {
+    if (currentRole === 'mainsec') go('mainSecDashboard');
+    else if (currentRole === 'wingsec') go('wingSecDashboard');
+    else if (currentRole === 'watchman') go('watchmanDashboard');
+    else go('unifiedLogin');
+  }
+
+  const notes = {
+    splash: {tag:'Unified', title:'Splash Screen', body:'App brand entry point.'},
+    welcome: {tag:'Unified', title:'Welcome', body:'Introduction screen for first-time users.'},
+    languageSelect: {tag:'Unified', title:'Language Selection', body:'English, Gujarati, Hindi. Stored and re-accessible from Profile Settings.'},
+    unifiedLogin: {tag:'Unified · RBAC', title:'Login', body:'Single login for all roles. Backend identifies role automatically and routes to the correct dashboard. Only residents can self-register.', points:['No OTP, no Google login','Forgot Password available','Register link for Residents only']},
+    firstLoginPasswordChange: {tag:'Unified · Security', title:'Force Change Password', body:'Mandatory for accounts created by administrators (Main Sec, Wing Sec, Watchmen). Ensures the temporary password is never reused.'},
+    residentRegister: {tag:'Resident', title:'Self-Registration', body:'Only residents can self-register. All other accounts are created by system administrators.'},
+
+    superAdminDashboard: {tag:'Super Admin', title:'Dashboard', body:'Full platform access. Can view every society, every wing, every resident, every watchman, every visitor, every maintenance record, and every notice.'},
+    saCreateSociety: {tag:'Super Admin', title:'Create Society — Step 1', body:'Collect society details: name, address, city, state, pincode, logo.'},
+    saGenerateId: {tag:'Super Admin', title:'Create Society — Step 2', body:'Auto-generate unique Society ID and create the Main Secretary account with temporary credentials.'},
+    saSuccess: {tag:'Super Admin', title:'Society Created', body:'Confirmation screen. Society is immediately active — no approval process.'},
+    saSocietyAdmins: {tag:'Super Admin', title:'Society Admins', body:'View all Society Admins across the platform. Can reset passwords.'},
+    saResidents: {tag:'Super Admin', title:'All Residents', body:'Platform-wide resident view across all societies.'},
+    saWatchmen: {tag:'Super Admin', title:'All Watchmen', body:'Platform-wide watchman view across all societies.'},
+    saMaintenance: {tag:'Super Admin', title:'Maintenance Monitor', body:'Read-only aggregate view of maintenance status across all societies.'},
+    saProfile: {tag:'Super Admin', title:'Profile', body:'Personal settings and logout.'},
+
+    mainSecDashboard: {tag:'Society Admin', title:'Dashboard', body:'Manages entire society: wings, residents, wing secretaries, watchmen, visitors, notices, maintenance.'},
+    manageWings: {tag:'Society Admin', title:'Wing Management', body:'Create wings, set floor count, auto-generate flat numbers. Edit and delete wings.'},
+    manageWingSecs: {tag:'Society Admin', title:'Wing Secretaries', body:'Create Wing Secretary accounts with temporary passwords. Each assigned to one wing only.'},
+    manageWatchmen: {tag:'Society Admin', title:'Watchmen', body:'Create Watchman accounts with temporary passwords.'},
+    msResidents: {tag:'Society Admin', title:'All Residents', body:'Society-wide resident view. Can approve pending registrations and edit resident information.'},
+    msAddResidentManual: {tag:'Society Admin', title:'Add Resident (Manual)', body:'Main Secretary manually registers a resident. Can select any wing in the society.'},
+    msNotices: {tag:'Society Admin', title:'Society Notices', body:'Publish notices visible to the entire society (all wings).'},
+    msMaintenance: {tag:'Society Admin', title:'Maintenance', body:'Admin-managed maintenance for entire society. Mark payments as Paid, Pending, or Overdue. No receipt upload — status managed directly by admin.'},
+    msProfile: {tag:'Society Admin', title:'Profile', body:'Personal settings and logout.'},
+
+    wingSecDashboard: {tag:'Wing Secretary', title:'Dashboard', body:'Scoped to assigned wing only. Cannot access any other wing. Modules: Residents, Visitors, Notices, Maintenance.'},
+    wsResidents: {tag:'Wing Secretary', title:'Wing Residents', body:'View and approve residents of the assigned wing only.'},
+    wsAddResidentManual: {tag:'Wing Secretary', title:'Add Resident (Manual)', body:'Wing Secretary manually registers a resident. Wing selection is locked to their assigned wing only.'},
+    wsNotices: {tag:'Wing Secretary', title:'Wing Notices', body:'Publish notices visible only to the assigned wing.'},
+    wsMaintenance: {tag:'Wing Secretary', title:'Wing Maintenance', body:'Manage maintenance for the assigned wing only. Mark Paid, Pending, Overdue.'},
+    wsProfile: {tag:'Wing Secretary', title:'Profile', body:'Personal settings and logout.'},
+
+    watchmanDashboard: {tag:'Watchman', title:'Dashboard', body:'Modules: Visitor Entry, Visitor History, Profile. No maintenance access.'},
+    visitorEntry: {tag:'Watchman · Step 1', title:'Select Visitor Type', body:'Guest, Delivery, Maid, Cab Driver, Service Person.'},
+    visitorDetails: {tag:'Watchman · Step 2', title:'Visitor Details', body:'Enter visitor name and mobile number.'},
+    visitorSelectFlat: {tag:'Watchman · Step 3', title:'Select Flat', body:'Choose wing and flat from the visual grid.'},
+    visitorApprovalCall: {tag:'Watchman · Step 4', title:'Approval Call', body:'System auto-displays resident details. Watchman taps "Call Resident" to open the native phone dialer. After verbal approval, taps "Allow Entry". No in-app approval, no QR, no notification.'},
+    visitorSuccess: {tag:'Watchman', title:'Entry Saved', body:'Confirmation with entry time, flat, and "Approved By: Phone Call" tag.'},
+    visitorHistory: {tag:'Watchman', title:'Visitor History', body:'Chronological log with entry/exit times, visitor type, and "Visitor Exit" action button for active visitors.'},
+    wmProfile: {tag:'Watchman', title:'Profile', body:'Personal settings and logout.'},
+
+    searchSociety: {tag:'Resident', title:'Search Society', body:'Find society by name or pincode after first login.'},
+    selectFlatResident: {tag:'Resident', title:'Select Flat', body:'Choose wing, flat number, and Owner/Tenant status.'},
+    residentPending: {tag:'Resident', title:'Pending Verification', body:'Awaits approval from Society Admin or assigned Wing Secretary.'},
+    residentDashboard: {tag:'Resident', title:'Dashboard', body:'Modules: Visitor History, Notices (read-only), Maintenance (read-only), Profile. No visitor approval. No visitor notifications.'},
+    resNotices: {tag:'Resident', title:'Notices', body:'Read-only view. Shows society-wide and wing-specific notices with publisher info.'},
+    resMaintenance: {tag:'Resident', title:'Maintenance', body:'Read-only month-wise history. Shows amount, status (Paid/Pending/Overdue). No upload, no editing.'},
+    resProfile: {tag:'Resident', title:'Profile', body:'Personal settings and logout.'}
+  };
+
+  function updateNotes(id) {
+    const panel = document.getElementById('notesPanel');
+    const note = notes[id];
+    if(!note) { panel.innerHTML = ''; return; }
+    let html = `<div class="tag">${note.tag}</div><h2>${note.title}</h2><p>${note.body}</p>`;
+    if(note.points) {
+      html += '<ul>' + note.points.map(p => `<li>${p}</li>`).join('') + '</ul>';
+    }
+    panel.innerHTML = html;
+  }
+
+  navItems.forEach(n => {
+    n.addEventListener('click', () => { go(n.getAttribute('data-screen')); });
+  });
+
+  go('splash');
+</script>
+</body>
+</html>
+
